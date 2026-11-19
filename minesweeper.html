@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>マインスイーパー — タコつぼゲームズ</title>
+<meta name="description" content="数字をヒントに地雷を避けて、地雷以外のマスを全部開くパズル。初級・中級・上級の3段階。スマホは長押しで旗が立てられる無料ゲームです。">
+<style>
+:root{
+  --bg:#faf6ee; --ink:#2b2118; --mute:#6b5b48; --card:#fff; --bd:#dccfb8;
+  --accent:#b4442c; --ok:#2f7d4f;
+  --cl:#e6d3a6; --cl2:#f6ecd2; --cline:#b9a273;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#1f1b16; --ink:#f1e8da; --mute:#b6a78f; --card:#2a2520; --bd:#4a4034; --cl:#6a5b3f; --cl2:#3a3328; --cline:#2a2520;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding:12px 16px 48px}
+.home{display:inline-block;font-size:13px;color:var(--mute);margin:0 0 2px}
+h1{font-size:22px;margin:6px 0 0;letter-spacing:.02em}
+.sub{margin:2px 0 12px;color:var(--mute);font-size:13px}
+details.how{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+details.how summary{cursor:pointer;font-weight:600}
+details.how ul{margin:6px 0 2px;padding-left:18px}
+button{font:inherit;font-size:14px;padding:8px 14px;border-radius:9px;border:1px solid var(--bd);background:var(--card);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.on{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+select{font:inherit;font-size:14px;padding:7px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--ink)}
+.bar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.stat{display:flex;justify-content:center;gap:26px;margin:6px 0 8px;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span small{font-size:12px;color:var(--mute);font-weight:400;margin-right:4px}
+.msg{min-height:22px;text-align:center;font-size:14px;color:var(--mute);margin-bottom:6px}
+.scroll{overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.board{display:grid;width:max-content;margin:0 auto;border:2px solid var(--cline);background:var(--cline);gap:1px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:pan-x pan-y}
+.cell{width:var(--ms);height:var(--ms);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:calc(var(--ms)*.58);line-height:1;background:var(--cl);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cell.o{background:var(--cl2);cursor:default}
+.cell.bomb{background:#e8a89a}
+.cell.hit{background:#d9422b}
+.cell.wrong{background:#e8a89a;text-decoration:line-through}
+.n1{color:#1d5fd0}.n2{color:#2f7d4f}.n3{color:#d03a2a}.n4{color:#1a2f8a}.n5{color:#8a2a1a}.n6{color:#118a8a}.n7{color:#222}.n8{color:#777}
+@media (prefers-color-scheme:dark){.n1{color:#78a8ff}.n2{color:#6fd096}.n3{color:#ff8a7a}.n4{color:#8aa0ff}.n5{color:#e0907a}.n6{color:#6fd0d0}.n7{color:#ddd}.n8{color:#aaa}}
+.best{text-align:center;font-size:12px;color:var(--mute);margin-top:6px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20}
+.overlay.on{display:flex}
+.dlg{background:var(--card);border-radius:14px;padding:18px 20px;min-width:240px;max-width:86vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.dlg h2{margin:0 0 6px;font-size:18px}
+.dlg p{margin:0 0 12px;font-size:14px;color:var(--mute);white-space:pre-line}
+.dlg .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.foot{margin-top:18px;font-size:11px;color:var(--mute);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="games.html">🏠 タコつぼゲームズ</a>
+  <h1>マインスイーパー</h1>
+  <p class="sub">数字をヒントに、地雷を避けて全部開く。</p>
+
+  <details class="how">
+    <summary>あそびかた</summary>
+    <ul>
+      <li>マスを開いて、地雷のないマスを全部開けたら勝ちです。地雷を開いたら負けです。</li>
+      <li>数字は、そのマスのまわり8マスにある地雷の数です。</li>
+      <li>タップで開きます。<b>長押し</b>(パソコンは右クリック)で、旗が立ちます。旗は「ここは地雷」という自分用の印です。</li>
+      <li>長押しがやりにくいときは、「旗モード」をオンにすると、タップで旗が立ちます。</li>
+      <li>開いた数字のまわりに、その数と同じ数の旗があるときは、その数字をタップすると、まわりの残りを一気に開けます。</li>
+      <li>最初の1手は、必ず地雷に当たりません。</li>
+      <li>上級は盤が横に広いので、左右にスクロールしてください。</li>
+    </ul>
+  </details>
+
+  <div class="bar">
+    <select id="lv">
+      <option value="e">初級(9×9・地雷10)</option>
+      <option value="m">中級(16×16・地雷40)</option>
+      <option value="h">上級(30×16・地雷99)</option>
+    </select>
+    <button class="primary" id="bNew">新しいゲーム</button>
+    <button id="bFlag">🚩 旗モード: オフ</button>
+  </div>
+  <div class="stat"><span><small>残り地雷</small><b id="mines">0</b></span><span><small>時間</small><b id="time">0</b></span></div>
+  <div class="msg" id="msg"></div>
+  <div class="scroll" id="scroll"><div class="board" id="board"></div></div>
+  <div class="best" id="best"></div>
+  <div class="foot">マインスイーパー — タコつぼゲームズ</div>
+</div>
+
+<div class="overlay" id="endDlg"><div class="dlg"><h2 id="endTitle"></h2><p id="endSub"></p>
+  <div class="row"><button class="primary" id="bAgain">もう一度</button><button id="bClose">盤面を見る</button></div></div></div>
+
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const LV = { e: { r: 9, c: 9, m: 10, n: '初級' }, m: { r: 16, c: 16, m: 40, n: '中級' }, h: { r: 16, c: 30, m: 99, n: '上級' } };
+  let G = null, flagMode = false, lvKey = 'e', timerId = null;
+  try { const v = localStorage.getItem('tako_ms_lv'); if (LV[v]) lvKey = v; } catch (e) {}
+  $('#lv').value = lvKey;
+
+  const nbs = (i, R, C) => {
+    const r = (i / C) | 0, c = i % C, out = [];
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (!dr && !dc) continue;
+      const rr = r + dr, cc = c + dc;
+      if (rr >= 0 && rr < R && cc >= 0 && cc < C) out.push(rr * C + cc);
+    }
+    return out;
+  };
+  function newGame() {
+    lvKey = $('#lv').value; try { localStorage.setItem('tako_ms_lv', lvKey); } catch (e) {}
+    const L = LV[lvKey], n = L.r * L.c;
+    G = { lv: lvKey, R: L.r, C: L.c, M: L.m, mine: Array(n).fill(false), open: Array(n).fill(false), flag: Array(n).fill(false),
+      num: Array(n).fill(0), started: false, over: null, t0: 0, sec: 0, hit: -1, opened: 0 };
+    stopTimer(); $('#endDlg').classList.remove('on');
+    layout(); render();
+  }
+  function layout() {
+    const avail = Math.min(window.innerWidth, 560) - 32;
+    const cs = Math.max(22, Math.min(40, Math.floor((avail - (G.C - 1) - 4) / G.C)));
+    const b = $('#board');
+    b.style.setProperty('--ms', cs + 'px');
+    b.style.gridTemplateColumns = `repeat(${G.C}, var(--ms))`;
+  }
+  function placeMines(first) {
+    const n = G.R * G.C;
+    let ban = new Set([first].concat(nbs(first, G.R, G.C)));
+    if (n - ban.size < G.M) ban = new Set([first]);
+    const cand = []; for (let i = 0; i < n; i++) if (!ban.has(i)) cand.push(i);
+    for (let k = cand.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [cand[k], cand[j]] = [cand[j], cand[k]]; }
+    for (let k = 0; k < G.M; k++) G.mine[cand[k]] = true;
+    for (let i = 0; i < n; i++) G.num[i] = nbs(i, G.R, G.C).filter(j => G.mine[j]).length;
+  }
+  function reveal(i) {
+    if (G.over || G.open[i] || G.flag[i]) return;
+    if (!G.started) { placeMines(i); G.started = true; G.t0 = Date.now(); startTimer(); }
+    if (G.mine[i]) { lose(i); return; }
+    flood(i);
+    checkWin(); render();
+  }
+  function flood(i) {
+    const st = [i];
+    while (st.length) {
+      const k = st.pop();
+      if (G.open[k] || G.flag[k]) continue;
+      G.open[k] = true; G.opened++;
+      if (G.num[k] === 0) for (const j of nbs(k, G.R, G.C)) if (!G.open[j] && !G.flag[j]) st.push(j);
+    }
+  }
+  function chord(i) {
+    if (G.over || !G.open[i] || G.num[i] === 0) return;
+    const ns = nbs(i, G.R, G.C);
+    if (ns.filter(j => G.flag[j]).length !== G.num[i]) return;
+    for (const j of ns) {
+      if (G.open[j] || G.flag[j]) continue;
+      if (G.mine[j]) { lose(j); return; }
+      flood(j);
+    }
+    checkWin(); render();
+  }
+  function toggleFlag(i) {
+    if (G.over || G.open[i]) return;
+    G.flag[i] = !G.flag[i]; render();
+  }
+  function lose(i) {
+    G.over = 'lose'; G.hit = i; stopTimer(); G.sec = Math.floor((Date.now() - G.t0) / 1000); render();
+    $('#endTitle').textContent = '地雷を踏みました…';
+    $('#endSub').textContent = `${LV[G.lv].n}\nあと ${G.R * G.C - G.M - G.opened} マスで勝ちでした`;
+    $('#endDlg').classList.add('on');
+  }
+  function checkWin() {
+    if (G.over || G.opened !== G.R * G.C - G.M) return;
+    G.over = 'win'; stopTimer();
+    G.sec = Math.max(1, Math.round((Date.now() - G.t0) / 1000));
+    for (let i = 0; i < G.mine.length; i++) if (G.mine[i]) G.flag[i] = true;
+    let msg = `${LV[G.lv].n}  ${G.sec} 秒`;
+    try {
+      const k = 'tako_ms_best_' + G.lv, b = parseInt(localStorage.getItem(k) || '0', 10);
+      if (!b || G.sec < b) { localStorage.setItem(k, String(G.sec)); msg += b ? '\n最短記録を更新!' : '\n最初の記録です'; }
+      else msg += `\n最短は ${b} 秒`;
+    } catch (e) {}
+    $('#endTitle').textContent = 'クリア!'; $('#endSub').textContent = msg;
+    setTimeout(() => { if (G && G.over === 'win') $('#endDlg').classList.add('on'); }, 350);
+  }
+  function startTimer() { stopTimer(); timerId = setInterval(tick, 250); }
+  function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+  function tick() { if (G && G.started && !G.over) { G.sec = Math.floor((Date.now() - G.t0) / 1000); $('#time').textContent = Math.min(G.sec, 999); } }
+
+  function render() {
+    let h = '';
+    for (let i = 0; i < G.R * G.C; i++) {
+      let cls = 'cell', t = '';
+      if (G.open[i]) { cls += ' o'; if (G.num[i]) { cls += ' n' + G.num[i]; t = G.num[i]; } }
+      else if (G.over === 'lose' && G.mine[i] && !G.flag[i]) { cls += i === G.hit ? ' hit' : ' bomb'; t = '💣'; }
+      else if (G.over === 'lose' && G.flag[i] && !G.mine[i]) { cls += ' wrong'; t = '🚩'; }
+      else if (G.flag[i]) t = '🚩';
+      h += `<div class="${cls}" data-i="${i}">${t}</div>`;
+    }
+    $('#board').innerHTML = h;
+    const flags = G.flag.filter(Boolean).length;
+    $('#mines').textContent = G.M - flags;
+    $('#time').textContent = Math.min(G.sec, 999);
+    $('#msg').textContent = G.over === 'win' ? 'クリア!' : G.over === 'lose' ? '地雷を踏みました' : (G.started ? '' : '好きなマスをタップして始めます(最初の1手は安全)');
+    let best = ''; try { const b = localStorage.getItem('tako_ms_best_' + G.lv); if (b) best = `${LV[G.lv].n}の最短記録: ${b} 秒`; } catch (e) {}
+    $('#best').textContent = best;
+    $('#bFlag').textContent = '🚩 旗モード: ' + (flagMode ? 'オン' : 'オフ');
+    $('#bFlag').classList.toggle('on', flagMode);
+  }
+
+  /* ---------- 入力: タップ=開く / 長押し=旗 / 右クリック=旗 ---------- */
+  let press = null;
+  const board = $('#board');
+  board.addEventListener('contextmenu', e => { e.preventDefault(); const c = e.target.closest('.cell'); if (c && G) toggleFlag(+c.dataset.i); });
+  board.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const c = e.target.closest('.cell'); if (!c || !G) return;
+    const i = +c.dataset.i;
+    press = { i, x: e.clientX, y: e.clientY, long: false, t: 0 };
+    if (e.pointerType !== 'mouse') press.t = setTimeout(() => { if (press && press.i === i) { press.long = true; toggleFlag(i); if (navigator.vibrate) { try { navigator.vibrate(15); } catch (x) {} } } }, 420);
+  });
+  board.addEventListener('pointermove', e => { if (press && Math.abs(e.clientX - press.x) + Math.abs(e.clientY - press.y) > 10) { clearTimeout(press.t); press = null; } });
+  const endPress = e => {
+    if (!press) return;
+    const p = press; press = null; clearTimeout(p.t);
+    if (e.type === 'pointercancel' || p.long || !G) return;
+    act(p.i);
+  };
+  board.addEventListener('pointerup', endPress);
+  board.addEventListener('pointercancel', endPress);
+  board.addEventListener('pointerleave', () => { if (press) { clearTimeout(press.t); press = null; } });
+  function act(i) {
+    if (!G || G.over) return;
+    if (flagMode) { if (G.open[i]) chord(i); else toggleFlag(i); return; }
+    if (G.open[i]) chord(i); else reveal(i);
+  }
+
+  $('#bNew').addEventListener('click', newGame);
+  $('#bAgain').addEventListener('click', newGame);
+  $('#bClose').addEventListener('click', () => $('#endDlg').classList.remove('on'));
+  $('#lv').addEventListener('change', newGame);
+  $('#bFlag').addEventListener('click', () => { flagMode = !flagMode; render(); });
+  window.addEventListener('resize', () => { if (G) layout(); });
+  newGame();
+  window.__ms = { get G() { return G; }, act, reveal, toggleFlag, chord, newGame, nbs };   // 動作確認用
+})();
+</script>
+</body>
+</html>
