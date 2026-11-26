@@ -2136,9 +2136,10 @@ function renderListTab() {
     <button class="secondary" id="btnMergeSelected" disabled>選択した2件を統合</button>
     <span class="small">統合したい研究を2件チェックする</span>
   </div>`;
+  html += `<div class="small" style="margin-bottom:6px;">研究の行をダブルタップ(パソコンはダブルクリック)すると開きます</div>`;
   html += `<div style="overflow-x:auto;"><table class="data"><thead><tr><th></th><th>タイトル</th><th>タグ</th><th>作成日</th><th></th></tr></thead><tbody>`;
   list.slice().reverse().filter(r => !LIST_TAG_FILTER || (r.tags || []).includes(LIST_TAG_FILTER)).forEach(r => {
-    html += `<tr>
+    html += `<tr data-rowid="${r.id}" style="touch-action:manipulation;-webkit-user-select:none;user-select:none;">
       <td><input type="checkbox" data-selid="${r.id}"></td>
       <td class="wrap">${r.title || "(無題)"}</td>
       <td>${(r.tags||[]).map(t=>`<span class="chip">${t}</span>`).join("")}</td>
@@ -2180,14 +2181,24 @@ function renderListTab() {
     await saveResearches(newList);
     renderListTab();
   };
+  const openById = (id) => {
+    const found = loadResearches().find(r => String(r.id) === String(id));
+    if (!found) return;
+    openResearch(found);
+    switchTab("editor");
+  };
   el.querySelectorAll("[data-openid]").forEach(btn => {
-    btn.onclick = () => {
-      const list2 = loadResearches();
-      const found = list2.find(r => String(r.id)===btn.dataset.openid);
-      if (!found) return;
-      openResearch(found);
-      switchTab("editor");
-    };
+    btn.onclick = () => openById(btn.dataset.openid);
+  });
+  // 行のダブルタップ(ダブルクリック)で開く。iPhone Safariはdblclickが不安定なので、2回のタップの間隔を自分で測る
+  el.querySelectorAll("tr[data-rowid]").forEach(tr => {
+    let t0 = 0, x0 = 0, y0 = 0;
+    tr.addEventListener("click", ev => {
+      if (ev.target.closest && ev.target.closest("input,button,a")) { t0 = 0; return; }
+      const now = Date.now();
+      if (t0 && now - t0 < 450 && Math.abs(ev.clientX - x0) < 40 && Math.abs(ev.clientY - y0) < 40) { t0 = 0; openById(tr.dataset.rowid); return; }
+      t0 = now; x0 = ev.clientX; y0 = ev.clientY;
+    });
   });
   el.querySelectorAll("[data-delid]").forEach(btn => {
     btn.onclick = async () => {
