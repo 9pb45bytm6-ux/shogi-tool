@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数独 — タコつぼゲームズ</title>
+<meta name="description" content="数字を1〜9で埋める数独。かんたん・ふつう・むずかしい・超むずかしいの4段階。答えは必ず1つ。メモ・戻す・続きから再開ができる無料ゲームです。">
+<style>
+:root{
+  --bg:#faf6ee; --ink:#2b2118; --mute:#6b5b48; --card:#fff; --bd:#dccfb8;
+  --accent:#b4442c; --ok:#2f7d4f; --line:#7a5a2a; --thin:#cdbd9d;
+  --sel:#ffd96a; --peer:#f6ecd2; --same:#cfe3ff; --given:#2b2118; --mine:#1d5fd0; --bad:#d03a2a; --badbg:#fbd5cf;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#1f1b16; --ink:#f1e8da; --mute:#b6a78f; --card:#2a2520; --bd:#4a4034; --line:#b6a78f; --thin:#5a4e3e;
+    --sel:#8a6d12; --peer:#332c22; --same:#24405f; --given:#f1e8da; --mine:#7fb0ff; --bad:#ff8a7a; --badbg:#5a2a24;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;line-height:1.5}
+.wrap{max-width:520px;margin:0 auto;padding:12px 16px 48px}
+.home{display:inline-block;font-size:13px;color:var(--mute);margin:0 0 2px}
+h1{font-size:22px;margin:6px 0 0;letter-spacing:.02em}
+.sub{margin:2px 0 12px;color:var(--mute);font-size:13px}
+details.how{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13px}
+details.how summary{cursor:pointer;font-weight:600}
+details.how ul{margin:6px 0 2px;padding-left:18px}
+button{font:inherit;font-size:14px;padding:8px 12px;border-radius:9px;border:1px solid var(--bd);background:var(--card);color:var(--ink);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+button.on{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+button:disabled{opacity:.35;cursor:default}
+select{font:inherit;font-size:14px;padding:7px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--ink)}
+.bar{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.stat{display:flex;justify-content:center;gap:24px;margin:4px 0 8px;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+.stat small{font-size:12px;color:var(--mute);font-weight:400;margin-right:4px}
+.msg{min-height:22px;text-align:center;font-size:13px;color:var(--mute);margin-bottom:6px}
+.board{display:grid;grid-template-columns:repeat(9,1fr);width:min(100%,468px);aspect-ratio:1/1;margin:0 auto;border:2px solid var(--line);background:var(--card);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.c{position:relative;display:flex;align-items:center;justify-content:center;border:1px solid var(--thin);font-size:clamp(18px,6.4vw,32px);font-weight:600;cursor:pointer;color:var(--mine);min-width:0;-webkit-tap-highlight-color:transparent}
+.c.g{color:var(--given);font-weight:800}
+.c:nth-child(9n+3),.c:nth-child(9n+6){border-right:2px solid var(--line)}
+.c:nth-child(n+19):nth-child(-n+27),.c:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--line)}
+.c.peer{background:var(--peer)}
+.c.same{background:var(--same)}
+.c.sel{background:var(--sel)}
+.c.bad{color:var(--bad);background:var(--badbg)}
+.notes{position:absolute;inset:1px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(8px,2.4vw,12px);font-weight:500;color:var(--mute);line-height:1;pointer-events:none}
+.notes span{display:flex;align-items:center;justify-content:center}
+.pad{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;width:min(100%,468px);margin:12px auto 8px}
+.pad button{padding:10px 0;font-size:20px;font-weight:700;position:relative}
+.pad button small{display:block;font-size:10px;color:var(--mute);font-weight:400;line-height:1}
+.tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.best{text-align:center;font-size:12px;color:var(--mute);margin-top:10px}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20}
+.overlay.on{display:flex}
+.dlg{background:var(--card);border-radius:14px;padding:18px 20px;min-width:240px;max-width:86vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.dlg h2{margin:0 0 6px;font-size:18px}
+.dlg p{margin:0 0 12px;font-size:14px;color:var(--mute);white-space:pre-line}
+.dlg .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.foot{margin-top:18px;font-size:11px;color:var(--mute);text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="games.html">🏠 タコつぼゲームズ</a>
+  <h1>数独</h1>
+  <p class="sub">1〜9を、たて・よこ・太線の3×3に1つずつ。</p>
+
+  <details class="how">
+    <summary>あそびかた</summary>
+    <ul>
+      <li>空いているマスに1〜9を入れます。同じ数字は、同じ行・同じ列・同じ太線の3×3に、1つしか入れられません。</li>
+      <li>マスをタップして選び、下の数字ボタンで入れます。同じ数字をもう一度押すと、消えます。</li>
+      <li>「メモ」をオンにすると、数字が小さい字(候補)で入ります。数字を入れると、同じ行・列・3×3のメモは自動で消えます。</li>
+      <li>同じ数字がぶつかると、赤くなります。</li>
+      <li>答えは、どの問題も必ず1つです。かんたん・ふつうは、当てずっぽうなしで、数字の消去だけで解けます。</li>
+      <li>途中でやめても、この端末に保存されるので、開き直すと続きから遊べます。</li>
+      <li>パソコンでは、キーボード(1〜9、BackSpace、矢印キー)も使えます。</li>
+    </ul>
+  </details>
+
+  <div class="bar">
+    <select id="lv">
+      <option value="e">かんたん(ヒント約40)</option>
+      <option value="n">ふつう(約32)</option>
+      <option value="h">むずかしい(約27)</option>
+      <option value="x">超むずかしい(約24)</option>
+    </select>
+    <button class="primary" id="bNew">新しいゲーム</button>
+  </div>
+  <div class="stat"><span><small>残り</small><b id="left">0</b></span><span><small>時間</small><b id="time">0:00</b></span></div>
+  <div class="msg" id="msg"></div>
+  <div class="board" id="board"></div>
+  <div class="pad" id="pad"></div>
+  <div class="tools">
+    <button id="bNote">✏️ メモ: オフ</button>
+    <button id="bErase">消しゴム</button>
+    <button id="bUndo">1手戻す</button>
+  </div>
+  <div class="best" id="best"></div>
+  <div class="foot">数独 — タコつぼゲームズ</div>
+</div>
+
+<div class="overlay" id="endDlg"><div class="dlg"><h2 id="endTitle"></h2><p id="endSub"></p>
+  <div class="row"><button class="primary" id="bAgain">もう一度</button><button id="bClose">盤面を見る</button></div></div></div>
+
+<script>
+/*ENGINE_START*/
+const BOX = i => ((((i / 9) | 0) / 3) | 0) * 3 + (((i % 9) / 3) | 0);
+const POP = []; for (let m = 0; m < 512; m++) { let c = 0, x = m; while (x) { c += x & 1; x >>= 1; } POP.push(c); }
+function masksOf(g) {
+  const R = new Int16Array(9), C = new Int16Array(9), B = new Int16Array(9);
+  for (let i = 0; i < 81; i++) if (g[i]) { const b = 1 << (g[i] - 1); R[(i / 9) | 0] |= b; C[i % 9] |= b; B[BOX(i)] |= b; }
+  return { R, C, B };
+}
+/* 解の数を数える(limit個で打ち切り) */
+function countSolutions(src, limit) {
+  const g = Int8Array.from(src), { R, C, B } = masksOf(g);
+  let count = 0;
+  (function rec() {
+    let best = -1, bc = 10, bm = 0;
+    for (let i = 0; i < 81; i++) if (!g[i]) {
+      const m = ~(R[(i / 9) | 0] | C[i % 9] | B[BOX(i)]) & 511, c = POP[m];
+      if (c < bc) { bc = c; best = i; bm = m; if (c <= 1) break; }
+    }
+    if (best < 0) { count++; return count >= limit; }
+    if (bc === 0) return false;
+    const r = (best / 9) | 0, c = best % 9, b = BOX(best);
+    for (let d = 0; d < 9; d++) if (bm & (1 << d)) {
+      g[best] = d + 1; R[r] |= 1 << d; C[c] |= 1 << d; B[b] |= 1 << d;
+      const stop = rec();
+      g[best] = 0; R[r] &= ~(1 << d); C[c] &= ~(1 << d); B[b] &= ~(1 << d);
+      if (stop) return true;
+    }
+    return false;
+  })();
+  return count;
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+/* 完成盤をランダムに作る */
+function fillGrid() {
+  const g = new Int8Array(81), R = new Int16Array(9), C = new Int16Array(9), B = new Int16Array(9);
+  (function rec() {
+    let best = -1, bc = 10, bm = 0;
+    for (let i = 0; i < 81; i++) if (!g[i]) {
+      const m = ~(R[(i / 9) | 0] | C[i % 9] | B[BOX(i)]) & 511, c = POP[m];
+      if (c < bc) { bc = c; best = i; bm = m; if (c <= 1) break; }
+    }
+    if (best < 0) return true;
+    if (bc === 0) return false;
+    const r = (best / 9) | 0, c = best % 9, b = BOX(best);
+    for (const d of shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8])) if (bm & (1 << d)) {
+      g[best] = d + 1; R[r] |= 1 << d; C[c] |= 1 << d; B[b] |= 1 << d;
+      if (rec()) return true;
+      g[best] = 0; R[r] &= ~(1 << d); C[c] &= ~(1 << d); B[b] &= ~(1 << d);
+    }
+    return false;
+  })();
+  return g;
+}
+/* 「ここにしか入らない」「この数字しか入らない」だけで最後まで解けるか(当てずっぽうなしで解けるか) */
+function solvableBySingles(src) {
+  const g = Int8Array.from(src);
+  for (;;) {
+    const { R, C, B } = masksOf(g);
+    let prog = false, empty = 0;
+    const cand = new Int16Array(81);
+    for (let i = 0; i < 81; i++) if (!g[i]) { empty++; cand[i] = ~(R[(i / 9) | 0] | C[i % 9] | B[BOX(i)]) & 511; if (!cand[i]) return false; }
+    if (!empty) return true;
+    for (let i = 0; i < 81; i++) if (!g[i] && POP[cand[i]] === 1) { g[i] = Math.log2(cand[i]) + 1; prog = true; break; }
+    if (prog) continue;
+    const units = [];
+    for (let k = 0; k < 9; k++) {
+      const row = [], col = [], box = [];
+      for (let j = 0; j < 9; j++) { row.push(k * 9 + j); col.push(j * 9 + k); }
+      for (let i = 0; i < 81; i++) if (BOX(i) === k) box.push(i);
+      units.push(row, col, box);
+    }
+    outer: for (const u of units) for (let d = 0; d < 9; d++) {
+      let n = 0, at = -1;
+      for (const i of u) { if (g[i] === d + 1) { n = 99; break; } if (!g[i] && (cand[i] & (1 << d))) { n++; at = i; } }
+      if (n === 1) { g[at] = d + 1; prog = true; break outer; }
+    }
+    if (!prog) return false;
+  }
+}
+const TARGET = { e: 40, n: 32, h: 27, x: 23 };
+/* 問題を作る。答えが必ず1つになるように、数字を1個ずつ抜いて確かめる */
+function makePuzzle(lv, budgetMs) {
+  const t0 = Date.now(), target = TARGET[lv];
+  let best = null;
+  for (let tries = 0; tries < 200; tries++) {
+    const sol = fillGrid(), puz = Int8Array.from(sol);
+    let clues = 81;
+    for (const i of shuffle(Array.from({ length: 81 }, (_, k) => k))) {
+      if (clues <= target) break;
+      const v = puz[i]; puz[i] = 0;
+      if (countSolutions(puz, 2) !== 1) puz[i] = v; else clues--;
+    }
+    const needSingles = lv === 'e' || lv === 'n';
+    if (needSingles && !solvableBySingles(puz)) continue;
+    const okEnough = lv === 'x' ? false : clues <= target + 1;
+    if (!best || clues < best.clues) best = { puz, sol, clues };
+    if (okEnough) break;
+    if (Date.now() - t0 > budgetMs && best) break;
+  }
+  return best;
+}
+/*ENGINE_END*/
+
+(function () {
+  const $ = s => document.querySelector(s);
+  const KEY = 'tako_sdk_v1';
+  let S = null, noteMode = false, timerId = null, busy = false;
+
+  const peerOf = (a, b) => a !== b && ((((a / 9) | 0) === ((b / 9) | 0)) || (a % 9 === b % 9) || BOX(a) === BOX(b));
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ lv: S.lv, puz: Array.from(S.puz), sol: Array.from(S.sol), g: Array.from(S.g), notes: Array.from(S.notes), el: elapsed(), done: S.done })); } catch (e) {} }
+  function load() {
+    try {
+      const o = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (!o || !o.puz || o.puz.length !== 81 || o.g.length !== 81 || o.sol.length !== 81 || o.done) return null;
+      return { lv: o.lv, puz: Int8Array.from(o.puz), sol: Int8Array.from(o.sol), g: Int8Array.from(o.g), notes: Int16Array.from(o.notes), el: o.el || 0 };
+    } catch (e) { return null; }
+  }
+  function elapsed() { return S.el + (S.t0 && !S.done ? Date.now() - S.t0 : 0); }
+  function fmt(ms) { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
+  function start(obj) {
+    S = { lv: obj.lv, puz: obj.puz, sol: obj.sol, g: obj.g || Int8Array.from(obj.puz), notes: obj.notes || new Int16Array(81), sel: -1, undo: [], el: obj.el || 0, t0: Date.now(), done: false };
+    $('#lv').value = S.lv; noteMode = false;
+    $('#endDlg').classList.remove('on');
+    clearInterval(timerId); timerId = setInterval(tickTime, 500);
+    render(); save();
+  }
+  function newGame() {
+    if (busy) return;
+    const lv = $('#lv').value; busy = true;
+    $('#msg').textContent = '問題を作っています…(' + (lv === 'x' ? '数秒' : '少し') + 'かかります)';
+    $('#bNew').disabled = true;
+    setTimeout(() => {
+      const p = makePuzzle(lv, lv === 'x' ? 2500 : 1500);
+      busy = false; $('#bNew').disabled = false;
+      start({ lv, puz: p.puz, sol: p.sol });
+    }, 40);
+  }
+  function tickTime() { if (S && !S.done && !document.hidden) $('#time').textContent = fmt(elapsed()); }
+  document.addEventListener('visibilitychange', () => {
+    if (!S || S.done) return;
+    if (document.hidden) { S.el = elapsed(); S.t0 = 0; save(); } else { S.t0 = Date.now(); }
+  });
+
+  function conflicts() {
+    const bad = new Set(), g = S.g;
+    for (let i = 0; i < 81; i++) if (g[i]) for (let j = i + 1; j < 81; j++) if (g[j] === g[i] && peerOf(i, j)) { bad.add(i); bad.add(j); }
+    return bad;
+  }
+  function render() {
+    const g = S.g, bad = conflicts(), sv = S.sel >= 0 ? g[S.sel] : 0;
+    let h = '';
+    for (let i = 0; i < 81; i++) {
+      let cls = 'c';
+      if (S.puz[i]) cls += ' g';
+      if (S.sel >= 0) {
+        if (i === S.sel) cls += ' sel';
+        else if (sv && g[i] === sv) cls += ' same';
+        else if (peerOf(S.sel, i)) cls += ' peer';
+      }
+      if (bad.has(i) && !S.puz[i]) cls += ' bad';
+      let inner = g[i] ? String(g[i]) : '';
+      if (!g[i] && S.notes[i]) { inner = '<div class="notes">'; for (let d = 1; d <= 9; d++) inner += '<span>' + ((S.notes[i] >> (d - 1)) & 1 ? d : '') + '</span>'; inner += '</div>'; }
+      h += `<div class="${cls}" data-i="${i}">${inner}</div>`;
+    }
+    $('#board').innerHTML = h;
+    const cnt = Array(10).fill(0); for (let i = 0; i < 81; i++) cnt[g[i]]++;
+    let p = ''; for (let d = 1; d <= 9; d++) p += `<button data-d="${d}" ${cnt[d] >= 9 ? 'disabled' : ''}>${d}<small>${9 - cnt[d]}</small></button>`;
+    $('#pad').innerHTML = p;
+    $('#left').textContent = 81 - cnt.slice(1).reduce((a, b) => a + b, 0);
+    $('#time').textContent = fmt(elapsed());
+    $('#bNote').textContent = '✏️ メモ: ' + (noteMode ? 'オン' : 'オフ'); $('#bNote').classList.toggle('on', noteMode);
+    $('#bUndo').disabled = !S.undo.length;
+    $('#msg').textContent = S.done ? 'クリア!' : (bad.size ? '同じ数字がぶつかっています(赤いマス)' : (S.sel < 0 ? 'マスをタップして選びます' : ''));
+    let best = ''; try { const b = localStorage.getItem('tako_sdk_best_' + S.lv); if (b) best = `この難易度の最短記録: ${fmt(+b)}`; } catch (e) {}
+    $('#best').textContent = best;
+  }
+  function snap() { S.undo.push({ g: S.g.slice(), notes: S.notes.slice(), sel: S.sel }); if (S.undo.length > 300) S.undo.shift(); }
+  function input(d) {
+    if (S.done || S.sel < 0 || S.puz[S.sel]) return;
+    const i = S.sel;
+    if (noteMode) {
+      if (S.g[i]) return;
+      snap(); S.notes[i] ^= (1 << (d - 1));
+    } else {
+      snap();
+      if (S.g[i] === d) { S.g[i] = 0; }
+      else {
+        S.g[i] = d; S.notes[i] = 0;
+        for (let j = 0; j < 81; j++) if (peerOf(i, j)) S.notes[j] &= ~(1 << (d - 1));
+      }
+    }
+    afterChange();
+  }
+  function erase() {
+    if (S.done || S.sel < 0 || S.puz[S.sel]) return;
+    if (!S.g[S.sel] && !S.notes[S.sel]) return;
+    snap(); S.g[S.sel] = 0; S.notes[S.sel] = 0; afterChange();
+  }
+  function undo() {
+    if (S.done || !S.undo.length) return;
+    const u = S.undo.pop(); S.g = u.g; S.notes = u.notes; S.sel = u.sel; render(); save();
+  }
+  function afterChange() {
+    if (conflicts().size === 0 && S.g.every(v => v)) finish(); else { render(); save(); }
+  }
+  function finish() {
+    S.el = elapsed(); S.t0 = 0; S.done = true; clearInterval(timerId);
+    const ms = S.el; let msg = `${$('#lv').selectedOptions[0].textContent.replace(/\(.*\)/, '')}  ${fmt(ms)}`;
+    try {
+      const k = 'tako_sdk_best_' + S.lv, b = parseInt(localStorage.getItem(k) || '0', 10);
+      if (!b || ms < b) { localStorage.setItem(k, String(ms)); msg += b ? '\n最短記録を更新!' : '\n最初の記録です'; } else msg += `\n最短は ${fmt(b)}`;
+    } catch (e) {}
+    S.sel = -1; render(); save();
+    $('#endTitle').textContent = 'クリア!'; $('#endSub').textContent = msg;
+    setTimeout(() => $('#endDlg').classList.add('on'), 300);
+  }
+
+  $('#board').addEventListener('click', e => { const c = e.target.closest('.c'); if (!c || !S) return; const i = +c.dataset.i; S.sel = S.sel === i ? -1 : i; render(); });
+  $('#pad').addEventListener('click', e => { const b = e.target.closest('button'); if (b && S && !b.disabled) input(+b.dataset.d); });
+  $('#bNote').addEventListener('click', () => { noteMode = !noteMode; render(); });
+  $('#bErase').addEventListener('click', erase);
+  $('#bUndo').addEventListener('click', undo);
+  $('#bNew').addEventListener('click', newGame);
+  $('#bAgain').addEventListener('click', newGame);
+  $('#bClose').addEventListener('click', () => $('#endDlg').classList.remove('on'));
+  document.addEventListener('keydown', e => {
+    if (!S || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key >= '1' && e.key <= '9') { input(+e.key); return; }
+    if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') { erase(); e.preventDefault(); return; }
+    const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[e.key];
+    if (mv) { e.preventDefault(); const cur = S.sel < 0 ? 40 : S.sel, r = (cur / 9) | 0, c = cur % 9; let nr = r, nc = c; if (mv === -1) nc = Math.max(0, c - 1); if (mv === 1) nc = Math.min(8, c + 1); if (mv === -9) nr = Math.max(0, r - 1); if (mv === 9) nr = Math.min(8, r + 1); S.sel = nr * 9 + nc; render(); }
+  });
+
+  const saved = load();
+  if (saved) start(saved); else newGame();
+  window.__sdk = { get S() { return S; }, input, erase, undo, newGame, render, makePuzzle, countSolutions, solvableBySingles };   // 動作確認用
+})();
+</script>
+</body>
+</html>
